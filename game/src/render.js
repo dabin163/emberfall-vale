@@ -438,6 +438,17 @@ export function render(ctx, state, view, time) {
   if (!state.vehicle.occupied) drawables.push({ y: state.player.y + 24, draw: () => drawPerson(ctx, state.player, time, true) });
   drawables.sort((a, b) => a.y - b.y).forEach((d) => d.draw());
 
+  for (const m of state.moths || []) {
+    if (m.taken || m.x < view.x - 60 || m.x > view.x + view.w + 60 || m.y < view.y - 60 || m.y > view.y + view.h + 60) continue;
+    const bob = Math.sin(time * 2.4 + m.phase) * 9;
+    const flap = Math.abs(Math.sin(time * 9 + m.phase));
+    ctx.save(); ctx.translate(m.x, m.y + bob);
+    ctx.fillStyle = 'rgba(167,243,255,0.9)';
+    ctx.beginPath(); ctx.ellipse(-9, 0, 10 * flap + 3, 6, -0.6, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(9, 0, 10 * flap + 3, 6, 0.6, 0, Math.PI * 2); ctx.fill();
+    circle(ctx, 0, 0, 4, '#fff7d6');
+    ctx.restore();
+  }
   for (const f of state.fireflies) {
     const x = f.x + Math.sin(time * f.speed + f.phase) * 46;
     const y = f.y + Math.cos(time * f.speed * 0.8 + f.phase) * 30;
@@ -462,6 +473,16 @@ export function render(ctx, state, view, time) {
   vignette.addColorStop(0, 'rgba(0,0,0,0)'); vignette.addColorStop(1, 'rgba(8,10,24,0.34)');
   ctx.fillStyle = vignette; ctx.fillRect(0, 0, w, h);
 
+  if (state.weather === 'rain') {
+    ctx.strokeStyle = 'rgba(174,216,255,0.45)'; ctx.lineWidth = 1.6; ctx.beginPath();
+    for (let i = 0; i < 130; i++) {
+      const rx = (i * 173 + time * 620) % (w + 80) - 40;
+      const ry = (i * 291 + time * 980) % (h + 60) - 30;
+      ctx.moveTo(rx, ry); ctx.lineTo(rx - 7, ry + 20);
+    }
+    ctx.stroke();
+    ctx.fillStyle = 'rgba(30,44,80,0.16)'; ctx.fillRect(0, 0, w, h);
+  }
   drawMinimap(ctx, state, w, h);
   if (state.mapOpen) drawFullMap(ctx, state, w, h);
 }

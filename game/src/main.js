@@ -17,6 +17,7 @@ const els = {
   hearts: document.querySelector('#hearts'),
   shards: document.querySelector('#shards'),
   clock: document.querySelector('#clock'),
+  moths: document.querySelector('#moths'),
   toast: document.querySelector('#toast'),
   dialogue: document.querySelector('#dialogue'),
   dialogueName: document.querySelector('#dialogueName'),
@@ -52,6 +53,10 @@ const state = {
     x: (i * 613) % WORLD.width, y: (i * 389) % WORLD.height,
     phase: i * 1.71, speed: 0.25 + (i % 7) * 0.05,
   })),
+  moths: Array.from({ length: 12 }, (_, i) => ({
+    x: 420 + (i * 337) % 3800, y: 380 + (i * 521) % 2500, taken: false, phase: i * 1.3,
+  })),
+  weather: 'clear', weatherTimer: 50,
   get quest() { return QUESTS[this.questIndex]; },
 };
 
@@ -117,7 +122,9 @@ function updateHud() {
   const held = state.shards.filter((s) => s.taken).length;
   els.shards.textContent = `◆ ${held} ember shard${held === 1 ? '' : 's'}`;
   const names = ['☀ Morning', '☀ Midday', '☀ Afternoon', '🌇 Dusk', '☾ Night', '☾ Late night'];
-  els.clock.textContent = names[Math.floor(state.dayPhase * names.length) % names.length];
+  els.clock.textContent = names[Math.floor(state.dayPhase * names.length) % names.length] + (state.weather === 'rain' ? ' 🌧' : '');
+  const mothsHeld = state.moths.filter((m) => m.taken).length;
+  els.moths.textContent = `🦋 ${mothsHeld}/12 glowmoths`;
 }
 
 function advanceQuest(message) {
@@ -281,6 +288,21 @@ function hurtPlayer(fromX, fromY) {
 function update(dt) {
   state.time += dt;
   state.dayPhase = (state.dayPhase + dt / 240) % 1;
+  state.weatherTimer -= dt;
+  if (state.weatherTimer <= 0) {
+    state.weather = state.weather === 'rain' ? 'clear' : 'rain';
+    state.weatherTimer = state.weather === 'rain' ? 35 : 70;
+    toast(state.weather === 'rain' ? '🌧 A soft rain rolls over the vale…' : '☀ The rain clears; lanterns steam in the sun.');
+  }
+  for (const m of state.moths) {
+    if (!m.taken && Math.hypot(m.x - state.player.x, m.y - state.player.y) < 70) {
+      m.taken = true;
+      burst(m.x, m.y, '#a7f3ff', 26, 180); chime(1568, 0.3, 'sine', 0.055);
+      const n = state.moths.filter((x) => x.taken).length;
+      toast(n >= 12 ? '🦋 All 12 glowmoths found — the vale dances with light!' : `🦋 Glowmoth befriended (${n}/12)`);
+      updateHud();
+    }
+  }
   const p = state.player;
   p.swing = Math.max(0, p.swing - dt);
   p.hurtCooldown = Math.max(0, p.hurtCooldown - dt);
